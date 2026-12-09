@@ -24,7 +24,8 @@
         }
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: 'Syne', sans-serif; background: var(--bg); color: var(--text); overflow-x: hidden; }
-        .grid-bg { position: fixed; inset: 0; z-index: -1; background-image: linear-gradient(rgba(56,189,248,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(56,189,248,0.04) 1px, transparent 1px); background-size: 60px 60px; }
+        .grid-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; background-image: linear-gradient(rgba(56,189,248,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(56,189,248,0.04) 1px, transparent 1px); background-size: 60px 60px; mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 30%, transparent 100%); }
+        #bg-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; opacity: 0.5; pointer-events: none; }
         a { color: var(--accent); text-decoration: none; }
         a:hover { color: var(--accent2); }
         button { font: inherit; cursor: pointer; }
@@ -105,11 +106,11 @@
         .capot { border-top: 1px solid var(--border); padding-top: 48px; }
         .capot h2 { font-size: 1.8rem; margin-bottom: 14px; }
         .capot .intro { font-size: 0.95rem; }
-        .etapes { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 30px; }
-        .etape { background: rgba(15,21,37,0.9); border: 1px solid rgba(56,189,248,0.25); border-radius: 10px; padding: 12px 14px; min-width: 118px; }
-        .etape p:first-child { font-size: 0.85rem; font-weight: 700; color: var(--accent2); margin-bottom: 4px; }
-        .etape p:last-child { font-family: var(--mono); font-size: 0.62rem; color: var(--text-dim); }
-        .fleche { color: var(--accent); font-size: 1.1rem; }
+        .etapes { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 6px; margin-bottom: 30px; }
+        .etape { flex: 1 1 0; min-width: 0; background: rgba(15,21,37,0.9); border: 1px solid rgba(56,189,248,0.25); border-radius: 10px; padding: 12px 10px; }
+        .etape p:first-child { font-size: 0.8rem; font-weight: 700; color: var(--accent2); margin-bottom: 4px; line-height: 1.25; }
+        .etape p:last-child { font-family: var(--mono); font-size: 0.6rem; color: var(--text-dim); line-height: 1.4; }
+        .fleche { flex: none; align-self: center; color: var(--accent); font-size: 1rem; }
         .boutons { display: flex; gap: 12px; flex-wrap: wrap; }
         .bouton { display: inline-flex; padding: 12px 22px; border-radius: 8px; font-family: var(--mono); font-size: 0.75rem; font-weight: 700; background: rgba(52,211,153,0.1); border: 1px solid rgba(52,211,153,0.3); color: var(--green); }
         .bouton.bleu { background: transparent; border-color: rgba(56,189,248,0.25); color: var(--accent); }
@@ -126,12 +127,15 @@
             .metier .barre { grid-column: 1 / -1; grid-row: 2; }
             .emploi, .une { padding: 22px 20px; }
             .une h3 { font-size: 1.3rem; }
+            .etapes { flex-direction: column; }
+            .fleche { transform: rotate(90deg); }
             footer { padding: 24px; }
         }
     </style>
 </head>
 <body>
 <div class="grid-bg"></div>
+<canvas id="bg-canvas"></canvas>
 
 <nav>
     <a class="nav-logo" href="index.html">JB // CLOUD_ENGINEER</a>
@@ -186,7 +190,7 @@
         <p class="intro">Bucket S3 privé derrière CloudFront (OAC), en-têtes de sécurité et WAF, rôle IAM au moindre privilège, modèle IA de secours automatique, alarme CloudWatch et budget. Données emploi : API officielle France Travail.</p>
         <div class="boutons">
             <a class="bouton" id="lien-github" href="https://github.com/Jimmy-Barbier" target="_blank" rel="noopener">Voir sur GitHub →</a>
-            <a class="bouton bleu" href="index.html#projets">Retour aux projets</a>
+            <a class="bouton bleu" href="index.html">Retour à l'accueil</a>
         </div>
     </section>
 </main>
@@ -435,6 +439,25 @@
         afficherHistorique();
     }).catch(function () { afficherHistorique(); });
 })();
+</script>
+<script>
+    // Fond animé identique à la page d'accueil (constellation)
+    (function () {
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+        window.addEventListener('resize', () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; });
+        const nodes = [];
+        for (let i = 0; i < 80; i++) { nodes.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3, r: Math.random() * 2 + 1 }); }
+        function drawConstellation() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            nodes.forEach(n => { n.x += n.vx; n.y += n.vy; if (n.x < 0 || n.x > canvas.width) n.vx *= -1; if (n.y < 0 || n.y > canvas.height) n.vy *= -1; });
+            for (let i = 0; i < nodes.length; i++) { for (let j = i + 1; j < nodes.length; j++) { const dx = nodes[i].x - nodes[j].x, dy = nodes[i].y - nodes[j].y, dist = Math.sqrt(dx*dx + dy*dy); if (dist < 150) { ctx.beginPath(); ctx.moveTo(nodes[i].x, nodes[i].y); ctx.lineTo(nodes[j].x, nodes[j].y); ctx.strokeStyle = `rgba(56,189,248,${0.12 * (1 - dist/150)})`; ctx.lineWidth = 0.8; ctx.stroke(); } } }
+            nodes.forEach(n => { ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2); ctx.fillStyle = 'rgba(56,189,248,0.4)'; ctx.fill(); });
+            requestAnimationFrame(drawConstellation);
+        }
+        drawConstellation();
+    })();
 </script>
 </body>
 </html>
