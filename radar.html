@@ -29,19 +29,20 @@
         a:hover { color: var(--accent2); }
         button { font: inherit; cursor: pointer; }
 
-        nav { position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 20px 60px; background: rgba(10,14,26,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+        nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; padding: 20px 60px; display: flex; justify-content: space-between; align-items: center; background: rgba(10,14,26,0.85); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); }
         .nav-logo { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); letter-spacing: 0.1em; }
-        .nav-links { display: flex; gap: 32px; list-style: none; flex-wrap: wrap; }
-        .nav-links a { color: var(--text-dim); font-size: 0.85rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+        .nav-links { display: flex; gap: 40px; list-style: none; }
+        .nav-links a { color: var(--text-dim); text-decoration: none; font-size: 0.85rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; transition: color 0.2s; }
         .nav-links a:hover { color: var(--accent); }
         .nav-links a.actif { color: var(--green); display: inline-flex; align-items: center; gap: 8px; }
+        .nav-links a.actif .dot { width: 7px; height: 7px; }
 
         .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; animation: pulse 2s infinite; }
         .dot.orange { background: var(--orange); animation: none; }
         @keyframes pulse { 0%,100% { box-shadow: 0 0 6px var(--green); } 50% { box-shadow: 0 0 14px var(--green), 0 0 22px var(--green); } }
         @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
 
-        main { max-width: 1000px; margin: 0 auto; padding: 70px 32px 80px; }
+        main { max-width: 1000px; margin: 0 auto; padding: 140px 32px 80px; }
         .label { font-family: var(--mono); font-size: 0.75rem; color: var(--accent); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 12px; }
         h1 { font-size: clamp(2.4rem, 6vw, 3.4rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; margin-bottom: 18px; }
         .intro { font-size: 1.05rem; color: var(--text-dim); line-height: 1.6; max-width: 640px; margin-bottom: 24px; }
@@ -118,8 +119,8 @@
 
         @media (max-width: 768px) {
             nav { padding: 16px 24px; }
-            .nav-links { gap: 18px; }
-            main { padding: 48px 20px 60px; }
+            .nav-links { display: none; }
+            main { padding: 100px 20px 60px; }
             .grille { grid-template-columns: minmax(0, 1fr); }
             .metier { grid-template-columns: minmax(0, 1fr) 56px 92px; }
             .metier .barre { grid-column: 1 / -1; grid-row: 2; }
@@ -136,8 +137,11 @@
     <a class="nav-logo" href="index.html">JB // CLOUD_ENGINEER</a>
     <ul class="nav-links">
         <li><a href="index.html#hero">Accueil</a></li>
+        <li><a href="index.html#parcours">Parcours</a></li>
+        <li><a href="index.html#skills">Compétences</a></li>
         <li><a href="index.html#projets">Projets</a></li>
         <li><a class="actif" href="radar.html"><span class="dot"></span>Radar</a></li>
+        <li><a href="index.html#certifications">Certifications</a></li>
         <li><a href="index.html#contact">Contact</a></li>
     </ul>
 </nav>
