@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cloud Radar FR – Veille cloud quotidienne | Jimmy Barbier</title>
+    <meta name="description" content="Cloud Radar FR : chaque matin de semaine, les nouveautés du cloud en France et dans le monde, triées et résumées automatiquement sur AWS.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0e1a;
+            --bg2: #0f1525;
+            --accent: #38bdf8;
+            --accent2: #7dd3fc;
+            --green: #34d399;
+            --orange: #fdba74;
+            --text: #e2e8f0;
+            --text-muted: #64748b;
+            --text-dim: #94a3b8;
+            --border: rgba(56, 189, 248, 0.15);
+            --card: rgba(15, 21, 37, 0.8);
+            --mono: 'Space Mono', monospace;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Syne', sans-serif; background: var(--bg); color: var(--text); overflow-x: hidden; }
+        .grid-bg { position: fixed; inset: 0; z-index: -1; background-image: linear-gradient(rgba(56,189,248,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(56,189,248,0.04) 1px, transparent 1px); background-size: 60px 60px; }
+        a { color: var(--accent); text-decoration: none; }
+        a:hover { color: var(--accent2); }
+        button { font: inherit; cursor: pointer; }
+
+        nav { position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 20px 60px; background: rgba(10,14,26,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+        .nav-logo { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); letter-spacing: 0.1em; }
+        .nav-links { display: flex; gap: 32px; list-style: none; flex-wrap: wrap; }
+        .nav-links a { color: var(--text-dim); font-size: 0.85rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+        .nav-links a:hover { color: var(--accent); }
+        .nav-links a.actif { color: var(--green); display: inline-flex; align-items: center; gap: 8px; }
+
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; animation: pulse 2s infinite; }
+        .dot.orange { background: var(--orange); animation: none; }
+        @keyframes pulse { 0%,100% { box-shadow: 0 0 6px var(--green); } 50% { box-shadow: 0 0 14px var(--green), 0 0 22px var(--green); } }
+        @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
+
+        main { max-width: 1000px; margin: 0 auto; padding: 70px 32px 80px; }
+        .label { font-family: var(--mono); font-size: 0.75rem; color: var(--accent); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 12px; }
+        h1 { font-size: clamp(2.4rem, 6vw, 3.4rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; margin-bottom: 18px; }
+        .intro { font-size: 1.05rem; color: var(--text-dim); line-height: 1.6; max-width: 640px; margin-bottom: 24px; }
+        h2 { font-size: 1.5rem; font-weight: 800; }
+
+        .live { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 20px; font-family: var(--mono); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; background: rgba(52,211,153,0.1); border: 1px solid rgba(52,211,153,0.35); color: var(--green); margin-bottom: 40px; }
+        .live.ancien { background: rgba(251,146,60,0.1); border-color: rgba(251,146,60,0.4); color: var(--orange); }
+
+        .carte { background: var(--card); border: 1px solid var(--border); border-radius: 14px; }
+
+        /* Emploi */
+        .emploi { padding: 28px 32px; margin-bottom: 48px; display: flex; flex-direction: column; gap: 22px; }
+        .emploi-tete { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 18px; }
+        .emploi-total { font-size: 2.8rem; font-weight: 800; line-height: 1; }
+        .emploi-total span { font-size: 1.1rem; font-weight: 600; color: var(--text-dim); }
+        .emploi-sous { font-size: 0.9rem; color: var(--text-dim); margin-top: 8px; }
+        .metier { display: grid; grid-template-columns: 230px minmax(0, 1fr) 64px 104px; align-items: center; gap: 16px; }
+        .metier-nom { font-size: 0.95rem; font-weight: 600; }
+        .barre { height: 12px; border-radius: 6px; background: rgba(56,189,248,0.08); overflow: hidden; }
+        .barre div { height: 12px; border-radius: 6px; background: var(--accent); min-width: 4px; }
+        .nombre { font-family: var(--mono); font-size: 0.85rem; font-weight: 700; text-align: right; }
+        .tension { font-family: var(--mono); font-size: 0.68rem; padding: 4px 8px; border-radius: 20px; text-align: center; background: rgba(148,163,184,0.1); border: 1px solid rgba(148,163,184,0.35); color: #cbd5e1; }
+        .tension.forte { background: rgba(251,146,60,0.12); border-color: rgba(251,146,60,0.4); color: var(--orange); }
+        .constats { border-top: 1px solid rgba(56,189,248,0.12); padding-top: 16px; display: flex; flex-direction: column; gap: 6px; }
+        .constats p { font-size: 0.9rem; color: #cbd5e1; line-height: 1.6; }
+        .source { font-family: var(--mono); font-size: 0.65rem; color: var(--text-muted); line-height: 1.6; }
+
+        /* Fiches */
+        .barre-titre { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 20px; }
+        .pilules { display: flex; gap: 8px; flex-wrap: wrap; }
+        .pilule { font-family: var(--mono); font-size: 0.7rem; padding: 7px 14px; min-height: 36px; border-radius: 20px; background: rgba(56,189,248,0.04); border: 1px solid rgba(56,189,248,0.2); color: var(--text-dim); }
+        .pilule.on { background: rgba(56,189,248,0.18); border-color: var(--accent); color: var(--text); }
+        .fiche { padding: 22px 24px; display: flex; flex-direction: column; gap: 10px; transition: border-color .2s, box-shadow .2s; }
+        .fiche:hover { border-color: rgba(56,189,248,0.4); box-shadow: 0 0 30px rgba(56,189,248,0.12); }
+        .une { padding: 30px 32px; margin-bottom: 16px; border-color: rgba(56,189,248,0.4); background: linear-gradient(135deg, rgba(56,189,248,0.10), rgba(15,21,37,0.9) 55%); }
+        .fiche-tete { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .tags { display: flex; gap: 8px; align-items: center; }
+        .tag { font-family: var(--mono); font-size: 0.62rem; font-weight: 700; letter-spacing: 0.1em; padding: 4px 10px; border-radius: 20px; }
+        .tag.fr { background: rgba(52,211,153,0.1); border: 1px solid rgba(52,211,153,0.3); color: var(--green); }
+        .tag.monde { background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.3); color: var(--accent); }
+        .tag.une-tag { background: var(--accent); color: var(--bg); }
+        .meta { font-family: var(--mono); font-size: 0.68rem; color: var(--text-muted); }
+        .fiche h3 { font-size: 1.05rem; font-weight: 700; line-height: 1.35; }
+        .une h3 { font-size: 1.6rem; font-weight: 800; line-height: 1.25; }
+        .resume { font-size: 0.9rem; color: var(--text-dim); line-height: 1.6; }
+        .une .resume { font-size: 1rem; }
+        .pourquoi { font-size: 0.85rem; color: #cbd5e1; line-height: 1.5; }
+        .pourquoi b { font-family: var(--mono); font-size: 0.62rem; font-weight: 400; color: var(--green); margin-right: 6px; }
+        .une .pourquoi { padding: 10px 14px; border-radius: 8px; background: rgba(52,211,153,0.07); border: 1px solid rgba(52,211,153,0.2); }
+        .lire { font-family: var(--mono); font-size: 0.75rem; font-weight: 700; }
+        .grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+
+        .stats { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 14px 18px; border-radius: 10px; border: 1px dashed rgba(56,189,248,0.25); margin-bottom: 56px; font-family: var(--mono); font-size: 0.68rem; color: var(--text-dim); }
+        .stats .ok { color: var(--green); }
+
+        .historique { margin-bottom: 64px; }
+        .historique .sous { font-size: 0.9rem; color: var(--text-muted); margin: 8px 0 18px; }
+        .jours { margin-top: 12px; padding-left: 4px; }
+
+        .capot { border-top: 1px solid var(--border); padding-top: 48px; }
+        .capot h2 { font-size: 1.8rem; margin-bottom: 14px; }
+        .capot .intro { font-size: 0.95rem; }
+        .etapes { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 30px; }
+        .etape { background: rgba(15,21,37,0.9); border: 1px solid rgba(56,189,248,0.25); border-radius: 10px; padding: 12px 14px; min-width: 118px; }
+        .etape p:first-child { font-size: 0.85rem; font-weight: 700; color: var(--accent2); margin-bottom: 4px; }
+        .etape p:last-child { font-family: var(--mono); font-size: 0.62rem; color: var(--text-dim); }
+        .fleche { color: var(--accent); font-size: 1.1rem; }
+        .boutons { display: flex; gap: 12px; flex-wrap: wrap; }
+        .bouton { display: inline-flex; padding: 12px 22px; border-radius: 8px; font-family: var(--mono); font-size: 0.75rem; font-weight: 700; background: rgba(52,211,153,0.1); border: 1px solid rgba(52,211,153,0.3); color: var(--green); }
+        .bouton.bleu { background: transparent; border-color: rgba(56,189,248,0.25); color: var(--accent); }
+
+        .etat { padding: 24px; text-align: center; color: var(--text-dim); font-size: 0.95rem; }
+        footer { border-top: 1px solid var(--border); padding: 30px 60px; text-align: center; font-family: var(--mono); font-size: 0.7rem; color: var(--text-muted); }
+
+        @media (max-width: 768px) {
+            nav { padding: 16px 24px; }
+            .nav-links { gap: 18px; }
+            main { padding: 48px 20px 60px; }
+            .grille { grid-template-columns: minmax(0, 1fr); }
+            .metier { grid-template-columns: minmax(0, 1fr) 56px 92px; }
+            .metier .barre { grid-column: 1 / -1; grid-row: 2; }
+            .emploi, .une { padding: 22px 20px; }
+            .une h3 { font-size: 1.3rem; }
+            footer { padding: 24px; }
+        }
+    </style>
+</head>
+<body>
+<div class="grid-bg"></div>
+
+<nav>
+    <a class="nav-logo" href="index.html">JB // CLOUD_ENGINEER</a>
+    <ul class="nav-links">
+        <li><a href="index.html#hero">Accueil</a></li>
+        <li><a href="index.html#projets">Projets</a></li>
+        <li><a class="actif" href="radar.html"><span class="dot"></span>Radar</a></li>
+        <li><a href="index.html#contact">Contact</a></li>
+    </ul>
+</nav>
+
+<main>
+    <p class="label">// Radar · Veille cloud quotidienne</p>
+    <h1>Cloud Radar FR.</h1>
+    <p class="intro">Chaque matin en semaine, les nouveautés du cloud en France et dans le monde, triées et résumées automatiquement sur AWS.</p>
+    <div id="live" class="live"><span class="dot"></span><span id="live-texte">Chargement du radar…</span></div>
+
+    <section id="emploi" class="carte emploi" aria-label="Emploi cloud en France"></section>
+
+    <section aria-label="Fiches du jour">
+        <div class="barre-titre">
+            <h2 id="titre-fiches">Les fiches du jour</h2>
+            <div class="pilules" id="filtres"></div>
+        </div>
+        <div id="une"></div>
+        <div id="grille" class="grille"></div>
+        <div id="stats" class="stats"></div>
+    </section>
+
+    <section class="historique" aria-label="Jours précédents">
+        <h2>Jours précédents</h2>
+        <p class="sous">Historique sur 30 jours, du lundi au vendredi. Choisissez une semaine, puis un jour.</p>
+        <div class="pilules" id="semaines"></div>
+        <div class="pilules jours" id="jours"></div>
+    </section>
+
+    <section class="capot" aria-label="Sous le capot">
+        <p class="label">// Sous le capot</p>
+        <h2>Comment ça marche.</h2>
+        <p class="intro">Un pipeline serverless sur AWS, déclenché chaque matin de semaine. L'IA trie et résume ; les titres d'origine, dates et liens viennent toujours des sources.</p>
+        <div class="etapes">
+            <div class="etape"><p>EventBridge</p><p>07:30 lun–ven</p></div><span class="fleche">→</span>
+            <div class="etape"><p>Lambda</p><p>collecte + tri</p></div><span class="fleche">→</span>
+            <div class="etape"><p>DynamoDB</p><p>anti-doublon</p></div><span class="fleche">→</span>
+            <div class="etape"><p>Bedrock</p><p>sélection + résumé</p></div><span class="fleche">→</span>
+            <div class="etape"><p>S3 + CloudFront</p><p>radar.json</p></div><span class="fleche">→</span>
+            <div class="etape"><p>Portfolio</p><p>affichage</p></div>
+        </div>
+        <p class="intro">Bucket S3 privé derrière CloudFront (OAC), en-têtes de sécurité et WAF, rôle IAM au moindre privilège, modèle IA de secours automatique, alarme CloudWatch et budget. Données emploi : API officielle France Travail.</p>
+        <div class="boutons">
+            <a class="bouton" id="lien-github" href="https://github.com/Jimmy-Barbier" target="_blank" rel="noopener">Voir sur GitHub →</a>
+            <a class="bouton bleu" href="index.html#projets">Retour aux projets</a>
+        </div>
+    </section>
+</main>
+
+<footer>Jimmy Barbier · Cloud Engineer Junior · Cloud Radar FR</footer>
+
+<script>
+(function () {
+    "use strict";
+
+    // Adresse publique des données du radar (CloudFront devant un bucket S3 privé)
+    var BASE = "https://d2au230kt63zya.cloudfront.net/radar/";
+    // Pour un test en local uniquement : radar.html?base=http://localhost:8000/radar/
+    if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
+        var b = new URLSearchParams(location.search).get("base");
+        if (b) BASE = b;
+    }
+
+    var etat = { radar: null, filtre: "Toutes", index: [], semaine: 0, jour: 0 };
+    var JOURS = ["Dim.", "Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam."];
+
+    // ---------- outils ----------
+    function el(tag, classe, texte) {
+        var e = document.createElement(tag);
+        if (classe) e.className = classe;
+        if (texte !== undefined && texte !== null) e.textContent = texte;
+        return e;
+    }
+    function lienSur(url) {
+        return /^https?:\/\//i.test(url || "") ? url : "#";
+    }
+    function nombreFr(n) {
+        return (n || 0).toLocaleString("fr-FR");
+    }
+    function dateFr(iso) {
+        if (!iso) return "";
+        var d = new Date(iso + (iso.length === 10 ? "T12:00:00" : ""));
+        return d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
+    }
+    function jourOuvreAttendu() {
+        // dernier jour de semaine où le radar aurait dû être publié (7 h 30 heure de Paris)
+        var d = new Date();
+        var paris = new Date(d.toLocaleString("en-US", { timeZone: "Europe/Paris" }));
+        if (paris.getHours() < 8) paris.setDate(paris.getDate() - 1);
+        while (paris.getDay() === 0 || paris.getDay() === 6) paris.setDate(paris.getDate() - 1);
+        return paris.getFullYear() + "-" + String(paris.getMonth() + 1).padStart(2, "0") + "-" + String(paris.getDate()).padStart(2, "0");
+    }
+    function charger(chemin) {
+        return fetch(BASE + chemin, { cache: "no-cache" }).then(function (r) {
+            if (!r.ok) throw new Error("HTTP " + r.status);
+            return r.json();
+        });
+    }
+
+    // ---------- badge LIVE ----------
+    function afficherBadge(radar, estAujourdhui) {
+        var live = document.getElementById("live");
+        var heure = radar.genere_le ? new Date(radar.genere_le).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }) : "";
+        var aJour = radar.date === jourOuvreAttendu();
+        live.className = "live" + (aJour ? "" : " ancien");
+        live.querySelector(".dot").className = "dot" + (aJour ? "" : " orange");
+        var texte;
+        if (!estAujourdhui) texte = "ARCHIVE · Radar du " + dateFr(radar.date);
+        else if (aJour) texte = "LIVE · Mis à jour aujourd'hui à " + heure;
+        else texte = "Dernière mise à jour : " + dateFr(radar.date) + " à " + heure;
+        document.getElementById("live-texte").textContent = texte;
+    }
+
+    // ---------- bloc Emploi ----------
+    function afficherEmploi(emploi) {
+        var bloc = document.getElementById("emploi");
+        bloc.textContent = "";
+        if (!emploi || emploi.statut !== "ok") {
+            bloc.appendChild(el("p", "etat", "Données emploi momentanément indisponibles."));
+            return;
+        }
+        var tete = el("div", "emploi-tete");
+        var gauche = el("div");
+        gauche.appendChild(el("p", "label", "Emploi cloud · France"));
+        var total = el("p", "emploi-total", nombreFr(emploi.total_offres) + " ");
+        total.appendChild(el("span", null, "offres cloud"));
+        gauche.appendChild(total);
+        gauche.appendChild(el("p", "emploi-sous", "enregistrées au " + (emploi.periode_offres || "dernier trimestre") + ", toutes origines"));
+        tete.appendChild(gauche);
+        bloc.appendChild(tete);
+
+        var max = Math.max.apply(null, (emploi.metiers || []).map(function (m) { return m.offres || 0; })) || 1;
+        var liste = el("div");
+        liste.style.cssText = "display:flex;flex-direction:column;gap:14px;";
+        (emploi.metiers || []).forEach(function (m) {
+            var ligne = el("div", "metier");
+            ligne.appendChild(el("span", "metier-nom", m.libelle));
+            var barre = el("div", "barre");
+            var rempli = el("div");
+            rempli.style.width = Math.max(1, 100 * (m.offres || 0) / max) + "%";
+            barre.appendChild(rempli);
+            ligne.appendChild(barre);
+            ligne.appendChild(el("span", "nombre", nombreFr(m.offres)));
+            ligne.appendChild(el("span", "tension" + ((m.tension || 0) >= 4 ? " forte" : ""), m.tension ? "Tension " + m.tension + "/5" : "Tension n.d."));
+            liste.appendChild(ligne);
+        });
+        bloc.appendChild(liste);
+
+        if (emploi.constats && emploi.constats.length) {
+            var c = el("div", "constats");
+            emploi.constats.forEach(function (t) { c.appendChild(el("p", null, "→ " + t)); });
+            bloc.appendChild(c);
+        }
+        bloc.appendChild(el("p", "source", "Source : " + (emploi.source || "France Travail") + " · Offres : " + (emploi.periode_offres || "") + " · Tension : " + (emploi.periode_tension || "").replace("ANNEE", "année") + " (échelle de 1 à 5)"));
+    }
+
+    // ---------- fiches ----------
+    function fiche(f, estUne) {
+        var c = el("article", "carte fiche" + (estUne ? " une" : ""));
+        var tete = el("div", "fiche-tete");
+        var tags = el("div", "tags");
+        if (estUne) tags.appendChild(el("span", "tag une-tag", "À LA UNE"));
+        tags.appendChild(el("span", "tag " + (f.zone === "FR" ? "fr" : "monde"), f.zone === "FR" ? "FR" : "MONDE"));
+        tete.appendChild(tags);
+        tete.appendChild(el("span", "meta", f.source + (f.date_publication ? " · " + dateFr(f.date_publication.slice(0, 10)) : "")));
+        c.appendChild(tete);
+        c.appendChild(el("h3", null, f.titre));
+        if (f.resume) c.appendChild(el("p", "resume", f.resume));
+        if (f.pour_inge_cloud) {
+            var p = el("p", "pourquoi");
+            p.appendChild(el("b", null, "POUR UN INGÉ CLOUD"));
+            p.appendChild(document.createTextNode(f.pour_inge_cloud));
+            c.appendChild(p);
+        }
+        var a = el("a", "lire", "Lire l'article →");
+        a.href = lienSur(f.lien);
+        a.target = "_blank";
+        a.rel = "noopener";
+        c.appendChild(a);
+        return c;
+    }
+
+    function afficherFiltres() {
+        var zone = document.getElementById("filtres");
+        zone.textContent = "";
+        ["Toutes", "France", "Monde"].forEach(function (nom) {
+            var b = el("button", "pilule" + (etat.filtre === nom ? " on" : ""), nom);
+            b.type = "button";
+            b.setAttribute("aria-pressed", etat.filtre === nom ? "true" : "false");
+            b.addEventListener("click", function () { etat.filtre = nom; afficherFiches(etat.radar); afficherFiltres(); });
+            zone.appendChild(b);
+        });
+    }
+
+    function afficherFiches(radar) {
+        var une = document.getElementById("une");
+        var grille = document.getElementById("grille");
+        une.textContent = "";
+        grille.textContent = "";
+        var fiches = (radar.fiches || []).filter(function (f) {
+            return etat.filtre === "Toutes" || (etat.filtre === "France" ? f.zone === "FR" : f.zone !== "FR");
+        });
+        document.getElementById("titre-fiches").textContent = "Les " + (radar.fiches || []).length + " fiches " + (radar.date === (etat.index[0] || {}).date || !etat.index.length ? "du jour" : "du " + dateFr(radar.date));
+        if (!fiches.length) {
+            grille.appendChild(el("p", "etat", "Aucune fiche dans cette catégorie ce jour-là."));
+            return;
+        }
+        var premiere = fiches.find(function (f) { return f.a_la_une; }) || fiches[0];
+        une.appendChild(fiche(premiere, true));
+        fiches.filter(function (f) { return f !== premiere; }).forEach(function (f) { grille.appendChild(fiche(f, false)); });
+    }
+
+    function afficherStats(radar) {
+        var s = radar.stats || {};
+        var zone = document.getElementById("stats");
+        zone.textContent = "";
+        var gauche = el("span", null, "Exécution du " + dateFr(radar.date) + " : " + (s.articles_collectes || 0) + " articles analysés · " + (s.fiches_retenues || 0) + " retenus · " + (s.duree_s || 0) + " s · ");
+        gauche.appendChild(el("span", "ok", "OK"));
+        zone.appendChild(gauche);
+        zone.appendChild(el("span", null, radar.mention_ia || "Résumés générés automatiquement par IA, consultez la source."));
+    }
+
+    function afficherRadar(radar, estAujourdhui) {
+        etat.radar = radar;
+        afficherBadge(radar, estAujourdhui);
+        afficherFiltres();
+        afficherFiches(radar);
+        afficherStats(radar);
+        if (radar.emploi) afficherEmploi(radar.emploi);
+    }
+
+    // ---------- historique ----------
+    function lundi(iso) {
+        var d = new Date(iso + "T12:00:00");
+        var decalage = (d.getDay() + 6) % 7;
+        d.setDate(d.getDate() - decalage);
+        return d.toISOString().slice(0, 10);
+    }
+    function semaines() {
+        var groupes = [];
+        etat.index.forEach(function (j) {
+            var l = lundi(j.date);
+            var g = groupes[groupes.length - 1];
+            if (!g || g.lundi !== l) groupes.push(g = { lundi: l, jours: [] });
+            g.jours.push(j);
+        });
+        return groupes;
+    }
+    function afficherHistorique() {
+        var groupes = semaines();
+        var zs = document.getElementById("semaines");
+        var zj = document.getElementById("jours");
+        zs.textContent = "";
+        zj.textContent = "";
+        if (!groupes.length) {
+            zs.appendChild(el("p", "etat", "L'historique se remplira au fil des jours."));
+            return;
+        }
+        groupes.forEach(function (g, i) {
+            var b = el("button", "pilule" + (i === etat.semaine ? " on" : ""), i === 0 && g.lundi === lundi(etat.index[0].date) ? "Cette semaine" : "Sem. du " + dateFr(g.lundi));
+            b.type = "button";
+            b.addEventListener("click", function () { etat.semaine = i; etat.jour = 0; afficherHistorique(); ouvrirJour(g.jours[0], i === 0); });
+            zs.appendChild(b);
+        });
+        groupes[etat.semaine].jours.forEach(function (j, i) {
+            var b = el("button", "pilule" + (i === etat.jour ? " on" : ""), j.label || dateFr(j.date));
+            b.type = "button";
+            b.addEventListener("click", function () { etat.jour = i; afficherHistorique(); ouvrirJour(j, etat.semaine === 0 && i === 0); });
+            zj.appendChild(b);
+        });
+    }
+    function ouvrirJour(j, estDernier) {
+        if (estDernier) { charger("radar.json").then(function (r) { afficherRadar(r, true); }); return; }
+        charger(j.fichier).then(function (r) { afficherRadar(r, false); }).catch(function () {
+            document.getElementById("grille").textContent = "";
+            document.getElementById("une").textContent = "";
+            document.getElementById("grille").appendChild(el("p", "etat", "Cette archive n'est plus disponible."));
+        });
+    }
+
+    // ---------- démarrage ----------
+    charger("radar.json").then(function (radar) {
+        afficherRadar(radar, true);
+    }).catch(function () {
+        document.getElementById("live-texte").textContent = "Radar momentanément indisponible";
+        document.getElementById("live").className = "live ancien";
+        document.getElementById("grille").appendChild(el("p", "etat", "Le radar n'a pas pu être chargé. Réessayez dans quelques instants."));
+    });
+    charger("archive/index.json").then(function (idx) {
+        etat.index = (idx && idx.jours) || [];
+        afficherHistorique();
+    }).catch(function () { afficherHistorique(); });
+})();
+</script>
+</body>
+</html>
