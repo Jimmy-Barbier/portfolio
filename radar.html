@@ -231,7 +231,7 @@
         return paris.getFullYear() + "-" + String(paris.getMonth() + 1).padStart(2, "0") + "-" + String(paris.getDate()).padStart(2, "0");
     }
     function charger(chemin) {
-        return fetch(BASE + chemin, { cache: "no-cache" }).then(function (r) {
+        return fetch(BASE + chemin).then(function (r) {
             if (!r.ok) throw new Error("HTTP " + r.status);
             return r.json();
         });
