@@ -291,7 +291,7 @@
             emploi.constats.forEach(function (t) { c.appendChild(el("p", null, "→ " + t)); });
             bloc.appendChild(c);
         }
-        bloc.appendChild(el("p", "source", "Source : " + (emploi.source || "France Travail") + " · Offres : " + (emploi.periode_offres || "") + " · Tension : " + (emploi.periode_tension || "").replace("ANNEE", "année") + " (échelle de 1 à 5)"));
+        bloc.appendChild(el("p", "source", "Source : " + (emploi.source || "France Travail") + " · Métiers : référentiel ROME 4.0 (" + (emploi.metiers || []).map(function (m) { return m.code; }).filter(Boolean).join(", ") + ") · Offres : " + (emploi.periode_offres || "") + " · Tension : " + (emploi.periode_tension || "").replace("ANNEE", "année") + " (échelle de 1 à 5)"));
     }
 
     // ---------- fiches ----------
