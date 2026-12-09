@@ -155,6 +155,55 @@
                 <span class="badge">Remote / Grand Est</span>
                 <a href="cv.html" target="_blank" class="cv-btn">📄 Voir mon CV</a>
             </div>
+            
+            <!-- BANDEAU CLOUD RADAR FR -->
+            <a id="radar-bandeau" href="radar.html" style="display:none;align-items:center;gap:16px;flex-wrap:wrap;margin-top:28px;padding:14px 20px;border-radius:12px;background:rgba(15,21,37,0.85);border:1px solid rgba(52,211,153,0.35);box-shadow:0 0 30px rgba(52,211,153,0.08);color:#e2e8f0;text-decoration:none;max-width:900px;">
+                <span id="radar-bandeau-etat" style="display:inline-flex;align-items:center;gap:8px;font-family:'Space Mono',monospace;font-size:0.7rem;font-weight:700;color:#34d399;letter-spacing:0.12em;white-space:nowrap;"><span style="width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor;display:inline-block;"></span><span id="radar-bandeau-libelle">LIVE</span></span>
+                <span id="radar-bandeau-date" style="font-family:'Space Mono',monospace;font-size:0.7rem;color:#7dd3fc;letter-spacing:0.08em;white-space:nowrap;">CLOUD RADAR FR</span>
+                <span id="radar-bandeau-titre" style="flex:1 1 280px;min-width:0;font-size:0.95rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
+                <span style="font-family:'Space Mono',monospace;font-size:0.75rem;font-weight:700;color:#34d399;white-space:nowrap;">Voir le radar →</span>
+            </a>
+            <script>
+            (function () {
+                var bandeau = document.getElementById("radar-bandeau");
+                if (!bandeau) return;
+                fetch("https://d2au230kt63zya.cloudfront.net/radar/radar.json")
+                    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                    .then(function (d) {
+                        var items = (d.fiches || []).map(function (f) { return { tag: f.zone === "FR" ? "FR" : "MONDE", texte: f.titre }; });
+                        if (d.emploi && d.emploi.statut === "ok") {
+                            items.splice(1, 0, { tag: "EMPLOI", texte: d.emploi.total_offres.toLocaleString("fr-FR") + " offres cloud en France (" + d.emploi.periode_offres + ")" });
+                        }
+                        if (!items.length) return;
+                        var date = new Date(d.date + "T12:00:00");
+                        document.getElementById("radar-bandeau-date").textContent = "CLOUD RADAR FR · " + date.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
+                        // plus de 4 jours sans mise à jour : on l'affiche honnêtement
+                        if (Date.now() - date.getTime() > 4 * 86400000) {
+                            document.getElementById("radar-bandeau-etat").style.color = "#fdba74";
+                            document.getElementById("radar-bandeau-libelle").textContent = "DERNIÈRE MAJ";
+                        }
+                        var zone = document.getElementById("radar-bandeau-titre"), i = 0, pause = false;
+                        function afficher() {
+                            zone.textContent = "";
+                            var tag = document.createElement("span");
+                            tag.style.cssText = "font-family:'Space Mono',monospace;font-size:0.7rem;color:#38bdf8;margin-right:10px;";
+                            tag.textContent = items[i].tag;
+                            zone.appendChild(tag);
+                            zone.appendChild(document.createTextNode(items[i].texte));
+                        }
+                        afficher();
+                        bandeau.style.display = "flex";
+                        bandeau.addEventListener("mouseenter", function () { pause = true; });
+                        bandeau.addEventListener("mouseleave", function () { pause = false; });
+                        bandeau.addEventListener("focus", function () { pause = true; });
+                        bandeau.addEventListener("blur", function () { pause = false; });
+                        setInterval(function () { if (!pause) { i = (i + 1) % items.length; afficher(); } }, 5500);
+                    })
+                    .catch(function () { /* si le radar est indisponible, le bandeau reste masqué */ });
+            })();
+            </script>
+            <!-- FIN BANDEAU CLOUD RADAR FR -->
+
         </div>
         <div class="hero-scroll">
             <div class="scroll-line"></div>
